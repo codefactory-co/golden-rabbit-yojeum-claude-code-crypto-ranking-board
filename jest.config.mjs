@@ -1,4 +1,4 @@
-import { pathsToModuleNameMapper } from '@unrs/resolver';
+import { pathsToModuleNameMapper } from 'ts-jest';
 import { readFileSync } from 'fs';
 
 const tsConfig = JSON.parse(readFileSync('./tsconfig.json', 'utf8'));
