@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server"
+
+export const dynamic = "force-dynamic"
 import { prismaClient } from "@/lib/prisma"
 import { hashPassword } from "@/lib/auth-utils"
 import { registerSchema } from "@/lib/validations/auth"

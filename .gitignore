@@ -27,3 +27,5 @@ yarn-error.log*
 next-env.d.ts
 .superpowers/
 .worktrees/
+
+/lib/generated/prisma

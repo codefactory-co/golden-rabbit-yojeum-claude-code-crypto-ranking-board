@@ -7,6 +7,7 @@ import type { Provider } from "next-auth/providers"
 import { prismaClient } from "@/lib/prisma"
 import { verifyPassword } from "@/lib/auth-utils"
 import { loginSchema } from "@/lib/validations/auth"
+import { authConfig } from "@/auth.config"
 
 const kakaoProvider: Provider = {
   id: "kakao",
@@ -47,6 +48,7 @@ const naverProvider: Provider = {
 }
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  ...authConfig,
   adapter: PrismaAdapter(prismaClient),
   session: { strategy: "jwt" },
   providers: [
@@ -84,24 +86,4 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
   ],
-  callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        token.role = (user as typeof user & { role: string }).role
-      }
-      return token
-    },
-    async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.sub!
-        ;(session.user as typeof session.user & { role: string }).role =
-          token.role as string
-      }
-      return session
-    },
-  },
-  pages: {
-    signIn: "/login",
-    error: "/login",
-  },
 })
