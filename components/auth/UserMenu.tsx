@@ -1,0 +1,61 @@
+"use client"
+
+import Link from "next/link"
+import { useSession, signOut } from "next-auth/react"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+
+export function UserMenu() {
+  const { data: sessionData, status } = useSession()
+
+  if (status === "loading") {
+    return <div className="h-8 w-8 rounded-full bg-muted animate-pulse" />
+  }
+
+  if (!sessionData?.user) {
+    return (
+      <Link href="/login">
+        <Button variant="outline" size="sm">
+          로그인
+        </Button>
+      </Link>
+    )
+  }
+
+  const userInitials = sessionData.user.name
+    ? sessionData.user.name.slice(0, 2).toUpperCase()
+    : "??"
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button className="flex items-center gap-2 rounded-md p-1 hover:bg-accent">
+          <Avatar className="h-8 w-8">
+            <AvatarImage src={sessionData.user.image ?? undefined} />
+            <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+              {userInitials}
+            </AvatarFallback>
+          </Avatar>
+          <span className="text-sm font-medium">{sessionData.user.name}</span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link href="/settings">설정</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="text-red-500"
+          onClick={() => signOut({ callbackUrl: "/" })}
+        >
+          로그아웃
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
