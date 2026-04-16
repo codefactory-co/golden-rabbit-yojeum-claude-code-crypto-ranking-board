@@ -44,11 +44,12 @@ export function LoginForm() {
     <div className="space-y-6">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="email">이메일</Label>
+          <Label htmlFor="email" className="text-gray-400">이메일</Label>
           <Input
             id="email"
             type="email"
             placeholder="name@example.com"
+            className="bg-gray-800 border-gray-700 text-white placeholder:text-gray-500 focus-visible:ring-green-400"
             {...register("email")}
           />
           {errors.email && (
@@ -57,11 +58,12 @@ export function LoginForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">비밀번호</Label>
+          <Label htmlFor="password" className="text-gray-400">비밀번호</Label>
           <Input
             id="password"
             type="password"
             placeholder="••••••••"
+            className="bg-gray-800 border-gray-700 text-white placeholder:text-gray-500 focus-visible:ring-green-400"
             {...register("password")}
           />
           {errors.password && (
@@ -73,25 +75,29 @@ export function LoginForm() {
           <p className="text-sm text-red-500">{serverError}</p>
         )}
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          className="w-full bg-green-400 text-black hover:bg-green-300 font-semibold"
+          disabled={isSubmitting}
+        >
           {isSubmitting ? "로그인 중..." : "로그인"}
         </Button>
       </form>
 
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-border" />
+          <span className="w-full border-t border-gray-700" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-2 text-muted-foreground">또는</span>
+          <span className="bg-gray-900 px-2 text-gray-500">또는</span>
         </div>
       </div>
 
       <SocialButtons />
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-sm text-gray-400">
         계정이 없으신가요?{" "}
-        <Link href="/register" className="text-primary hover:underline">
+        <Link href="/register" className="text-green-400 hover:text-green-300 hover:underline">
           회원가입
         </Link>
       </p>
