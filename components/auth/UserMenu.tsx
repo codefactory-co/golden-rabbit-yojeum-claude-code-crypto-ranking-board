@@ -21,7 +21,11 @@ export function UserMenu() {
   if (!sessionData?.user) {
     return (
       <Link href="/login">
-        <Button variant="outline" size="sm">
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-gray-700 text-gray-300 hover:bg-gray-800 hover:text-white"
+        >
           로그인
         </Button>
       </Link>
