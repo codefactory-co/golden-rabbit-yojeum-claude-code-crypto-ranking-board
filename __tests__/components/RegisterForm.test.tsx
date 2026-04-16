@@ -43,4 +43,32 @@ describe("RegisterForm", () => {
       expect(fetch).toHaveBeenCalledWith("/api/auth/register", expect.objectContaining({ method: "POST" }))
     )
   })
+
+  it("shows server error message when registration API returns an error", async () => {
+    ;(fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ error: "이미 사용 중인 이메일입니다" }),
+    })
+    render(<RegisterForm />)
+    await userEvent.type(screen.getByLabelText(/이름/i), "홍길동")
+    await userEvent.type(screen.getByLabelText(/이메일/i), "existing@example.com")
+    await userEvent.type(screen.getByLabelText("비밀번호"), "Password1")
+    await userEvent.type(screen.getByLabelText(/비밀번호 확인/i), "Password1")
+    await userEvent.click(screen.getByRole("button", { name: /회원가입/i }))
+    expect(await screen.findByText("이미 사용 중인 이메일입니다")).toBeInTheDocument()
+  })
+
+  it("shows fallback server error when API returns no error message", async () => {
+    ;(fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({}),
+    })
+    render(<RegisterForm />)
+    await userEvent.type(screen.getByLabelText(/이름/i), "홍길동")
+    await userEvent.type(screen.getByLabelText(/이메일/i), "user@example.com")
+    await userEvent.type(screen.getByLabelText("비밀번호"), "Password1")
+    await userEvent.type(screen.getByLabelText(/비밀번호 확인/i), "Password1")
+    await userEvent.click(screen.getByRole("button", { name: /회원가입/i }))
+    expect(await screen.findByText("회원가입에 실패했습니다")).toBeInTheDocument()
+  })
 })

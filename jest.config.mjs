@@ -27,7 +27,23 @@ const config = {
     '!**/node_modules/**',
     '!**/.next/**',
     '!**/coverage/**',
-    '!**/jest.config.mjs'
+    '!**/jest.config.mjs',
+    '!**/jest.setup.js',
+    '!**/next.config.mjs',
+    '!**/tailwind.config.ts',
+    '!**/postcss.config.mjs',
+    // Exclude shadcn/ui auto-generated components — not business logic
+    '!**/components/ui/**',
+    // Exclude shadcn hooks — not business logic
+    '!**/hooks/**',
+    // Exclude Next.js route handler boilerplate for [...nextauth]
+    '!**/app/api/auth/\\[...nextauth\\]/**',
+    // Exclude Next.js layout and simple page wrappers
+    '!**/app/layout.tsx',
+    '!**/app/(auth)/layout.tsx',
+    '!**/app/(auth)/login/page.tsx',
+    '!**/app/(auth)/register/page.tsx',
+    '!**/app/page.tsx'
   ]
 };
 
