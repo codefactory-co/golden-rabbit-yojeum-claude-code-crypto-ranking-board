@@ -17,13 +17,13 @@ export default function LandingPage() {
           <Link href="/login">
             <Button
               variant="outline"
-              className="border-primary text-primary hover:bg-primary hover:text-black font-mono"
+              className="border-primary text-primary hover:bg-primary hover:text-background font-mono"
             >
               로그인
             </Button>
           </Link>
           <Link href="/register">
-            <Button className="bg-primary text-black hover:bg-primary/90 font-mono">
+            <Button className="bg-primary text-background hover:bg-primary/90 font-mono">
               회원가입
             </Button>
           </Link>

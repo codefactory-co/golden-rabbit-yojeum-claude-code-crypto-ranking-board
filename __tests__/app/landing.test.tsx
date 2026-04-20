@@ -5,7 +5,7 @@ import LandingPage from "@/app/page"
 describe("LandingPage", () => {
   it("renders the brand heading", () => {
     render(<LandingPage />)
-    expect(screen.getByText("CRYPTO RANKING")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "CRYPTO RANKING", level: 1 })).toBeInTheDocument()
   })
 
   it("renders a login link pointing to /login", () => {
