@@ -10,6 +10,32 @@ body {
   .text-balance {
     text-wrap: balance;
   }
+
+  @keyframes price-flash-up {
+    from {
+      background-color: rgba(74, 222, 128, 0.3);
+    }
+    to {
+      background-color: rgba(74, 222, 128, 0);
+    }
+  }
+
+  @keyframes price-flash-down {
+    from {
+      background-color: rgba(248, 113, 113, 0.3);
+    }
+    to {
+      background-color: rgba(248, 113, 113, 0);
+    }
+  }
+
+  .price-flash-up {
+    animation: price-flash-up 0.6s ease-out 1;
+  }
+
+  .price-flash-down {
+    animation: price-flash-down 0.6s ease-out 1;
+  }
 }
 
 @layer base {
@@ -90,33 +116,5 @@ body {
   }
   body {
     @apply bg-background text-foreground;
-  }
-}
-
-@keyframes price-flash-up {
-  from {
-    background-color: rgba(74, 222, 128, 0.3);
-  }
-  to {
-    background-color: rgba(74, 222, 128, 0);
-  }
-}
-
-@keyframes price-flash-down {
-  from {
-    background-color: rgba(248, 113, 113, 0.3);
-  }
-  to {
-    background-color: rgba(248, 113, 113, 0);
-  }
-}
-
-@layer utilities {
-  .price-flash-up {
-    animation: price-flash-up 0.6s ease-out 1;
-  }
-
-  .price-flash-down {
-    animation: price-flash-down 0.6s ease-out 1;
   }
 }
