@@ -25,7 +25,12 @@ export default auth((req) => {
     return NextResponse.redirect(new URL("/login", req.url))
   }
 
-  if (isLoggedIn && (nextUrl.pathname === "/login" || nextUrl.pathname === "/register")) {
+  if (
+    isLoggedIn &&
+    (nextUrl.pathname === "/" ||
+      nextUrl.pathname === "/login" ||
+      nextUrl.pathname === "/register")
+  ) {
     return NextResponse.redirect(new URL("/dashboard", req.url))
   }
 
