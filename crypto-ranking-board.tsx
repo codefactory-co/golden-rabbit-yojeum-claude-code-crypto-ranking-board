@@ -1,38 +1,19 @@
 "use client"
 
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useRef } from "react"
 import { TrendingUp, TrendingDown } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { mockCoinData } from "@/lib/mock-coin-data"
+import { CoinData } from "@/lib/mock-coin-data"
+import { formatNumber, formatPrice } from "@/lib/format-utils"
+import MarketStatsBar from "@/components/MarketStatsBar"
 
 type SortField = "price" | "change24h" | "marketCap" | "volume"
 type SortDirection = "asc" | "desc"
-
-function formatNumber(num: number): string {
-  if (num >= 1e12) {
-    return `$${(num / 1e12).toFixed(2)}T`
-  }
-  if (num >= 1e9) {
-    return `$${(num / 1e9).toFixed(2)}B`
-  }
-  if (num >= 1e6) {
-    return `$${(num / 1e6).toFixed(2)}M`
-  }
-  if (num >= 1e3) {
-    return `$${(num / 1e3).toFixed(2)}K`
-  }
-  return `$${num.toFixed(2)}`
-}
-
-function formatPrice(price: number): string {
-  if (price >= 1) {
-    return `$${price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  }
-  return `$${price.toFixed(4)}`
-}
+type FlashDirection = "up" | "down" | null
 
 function SortIndicator({ field, sortField, sortDirection }: { field: SortField; sortField: SortField | null; sortDirection: SortDirection }) {
   if (sortField !== field) return <span className="text-muted-foreground/40 ml-1">⇅</span>
@@ -66,13 +47,66 @@ function SkeletonRows() {
 
 export default function CryptoRankingBoard() {
   const [isLoading, setIsLoading] = useState(true)
+  const [coinList, setCoinList] = useState<CoinData[]>(mockCoinData)
   const [searchQuery, setSearchQuery] = useState("")
   const [sortField, setSortField] = useState<SortField | null>(null)
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc")
+  const [countdownSeconds, setCountdownSeconds] = useState<number>(60)
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<Date>(new Date())
+  const [flashRenderTick, setFlashRenderTick] = useState<number>(0)
+
+  const flashDirectionMap = useRef<Map<string, FlashDirection>>(new Map())
 
   useEffect(() => {
     const loadingTimer = setTimeout(() => setIsLoading(false), 400)
     return () => clearTimeout(loadingTimer)
+  }, [])
+
+  useEffect(() => {
+    const priceUpdateInterval = setInterval(() => {
+      setCoinList((previousCoinList) => {
+        const updatedCoinList = previousCoinList.map((coin) => {
+          const priceChangePercent = (Math.random() * 1.5 + 0.5) / 100
+          const priceChangeDirection = Math.random() < 0.5 ? 1 : -1
+          const updatedPrice = coin.price * (1 + priceChangeDirection * priceChangePercent)
+
+          const change24hDelta = (Math.random() * 0.4 + 0.1) * (Math.random() < 0.5 ? 1 : -1)
+          const updatedChange24h = coin.change24h + change24hDelta
+
+          const flashDirection: FlashDirection = priceChangeDirection > 0 ? "up" : "down"
+          flashDirectionMap.current.set(coin.symbol, flashDirection)
+
+          return {
+            ...coin,
+            price: updatedPrice,
+            change24h: updatedChange24h,
+          }
+        })
+
+        return updatedCoinList
+      })
+
+      setLastUpdatedAt(new Date())
+      setCountdownSeconds(60)
+      setFlashRenderTick((previousTick) => previousTick + 1)
+
+      setTimeout(() => {
+        flashDirectionMap.current.clear()
+        setFlashRenderTick((previousTick) => previousTick + 1)
+      }, 600)
+    }, 60000)
+
+    const countdownInterval = setInterval(() => {
+      setCountdownSeconds((previousSeconds) => {
+        if (previousSeconds <= 1) return 60
+        return previousSeconds - 1
+      })
+    }, 1000)
+
+    return () => {
+      clearInterval(priceUpdateInterval)
+      clearInterval(countdownInterval)
+    }
   }, [])
 
   const handleSort = (field: SortField) => {
@@ -85,14 +119,14 @@ export default function CryptoRankingBoard() {
   }
 
   const filteredCoins = useMemo(() => {
-    if (!searchQuery.trim()) return mockCoinData
+    if (!searchQuery.trim()) return coinList
     const lowerQuery = searchQuery.toLowerCase()
-    return mockCoinData.filter(
+    return coinList.filter(
       (coin) =>
         coin.name.toLowerCase().includes(lowerQuery) ||
         coin.symbol.toLowerCase().includes(lowerQuery)
     )
-  }, [searchQuery])
+  }, [searchQuery, coinList])
 
   const displayedCoins = useMemo(() => {
     if (!sortField) return filteredCoins
@@ -101,6 +135,16 @@ export default function CryptoRankingBoard() {
       return (coinA[sortField] - coinB[sortField]) * multiplier
     })
   }, [filteredCoins, sortField, sortDirection])
+
+  const formattedLastUpdatedTime = lastUpdatedAt.toLocaleTimeString("ko-KR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  })
+
+  // flashRenderTick is referenced here to ensure the component re-renders when flash state changes
+  void flashRenderTick
 
   return (
     <div className="min-h-screen bg-background text-foreground p-4 font-mono">
@@ -114,6 +158,7 @@ export default function CryptoRankingBoard() {
               암호화폐 순위
             </CardTitle>
           </CardHeader>
+          <MarketStatsBar coinList={coinList} />
           <div className="px-4 py-3 border-b border-border">
             <Input
               type="text"
@@ -160,56 +205,66 @@ export default function CryptoRankingBoard() {
                   {isLoading ? (
                     <SkeletonRows />
                   ) : (
-                    displayedCoins.map((coin, index) => (
-                      <tr
-                        key={coin.symbol}
-                        className={`border-b border-border/50 hover:bg-muted/30 transition-colors ${
-                          index % 2 === 0 ? "bg-card/20" : "bg-card/40"
-                        }`}
-                      >
-                        <td className="p-4">
-                          <span className="text-foreground font-medium">
-                            {String(coin.rank).padStart(2, "0")}
-                          </span>
-                        </td>
-                        <td className="p-4">
-                          <div className="flex items-center gap-3">
-                            <img src={coin.logo || "/placeholder.svg"} alt={coin.name} className="w-8 h-8 rounded-full" />
-                            <div>
-                              <div className="font-semibold text-foreground">{coin.name}</div>
-                              <div className="text-sm text-muted-foreground">{coin.symbol}</div>
+                    displayedCoins.map((coin, index) => {
+                      const coinFlashDirection = flashDirectionMap.current.get(coin.symbol)
+                      const priceFlashClass =
+                        coinFlashDirection === "up"
+                          ? "price-flash-up"
+                          : coinFlashDirection === "down"
+                            ? "price-flash-down"
+                            : ""
+
+                      return (
+                        <tr
+                          key={coin.symbol}
+                          className={`border-b border-border/50 hover:bg-muted/30 transition-colors ${
+                            index % 2 === 0 ? "bg-card/20" : "bg-card/40"
+                          }`}
+                        >
+                          <td className="p-4">
+                            <span className="text-foreground font-medium">
+                              {String(coin.rank).padStart(2, "0")}
+                            </span>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              <img src={coin.logo || "/placeholder.svg"} alt={coin.name} className="w-8 h-8 rounded-full" />
+                              <div>
+                                <div className="font-semibold text-foreground">{coin.name}</div>
+                                <div className="text-sm text-muted-foreground">{coin.symbol}</div>
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="p-4 text-right">
-                          <span className="font-semibold text-foreground">{formatPrice(coin.price)}</span>
-                        </td>
-                        <td className="p-4 text-right">
-                          <Badge
-                            variant="secondary"
-                            className={`${
-                              coin.change24h >= 0
-                                ? "bg-green-950/40 text-green-400 border-green-900"
-                                : "bg-red-950/40 text-red-400 border-red-900"
-                            } flex items-center gap-1 justify-end`}
-                          >
-                            {coin.change24h >= 0 ? (
-                              <TrendingUp className="w-3 h-3" />
-                            ) : (
-                              <TrendingDown className="w-3 h-3" />
-                            )}
-                            {coin.change24h >= 0 ? "+" : ""}
-                            {coin.change24h.toFixed(2)}%
-                          </Badge>
-                        </td>
-                        <td className="p-4 text-right hidden md:table-cell">
-                          <span className="text-foreground">{formatNumber(coin.marketCap)}</span>
-                        </td>
-                        <td className="p-4 text-right hidden lg:table-cell">
-                          <span className="text-foreground">{formatNumber(coin.volume)}</span>
-                        </td>
-                      </tr>
-                    ))
+                          </td>
+                          <td className={`p-4 text-right ${priceFlashClass}`}>
+                            <span className="font-semibold text-foreground">{formatPrice(coin.price)}</span>
+                          </td>
+                          <td className="p-4 text-right">
+                            <Badge
+                              variant="secondary"
+                              className={`${
+                                coin.change24h >= 0
+                                  ? "bg-green-950/40 text-green-400 border-green-900"
+                                  : "bg-red-950/40 text-red-400 border-red-900"
+                              } flex items-center gap-1 justify-end`}
+                            >
+                              {coin.change24h >= 0 ? (
+                                <TrendingUp className="w-3 h-3" />
+                              ) : (
+                                <TrendingDown className="w-3 h-3" />
+                              )}
+                              {coin.change24h >= 0 ? "+" : ""}
+                              {coin.change24h.toFixed(2)}%
+                            </Badge>
+                          </td>
+                          <td className="p-4 text-right hidden md:table-cell">
+                            <span className="text-foreground">{formatNumber(coin.marketCap)}</span>
+                          </td>
+                          <td className="p-4 text-right hidden lg:table-cell">
+                            <span className="text-foreground">{formatNumber(coin.volume)}</span>
+                          </td>
+                        </tr>
+                      )
+                    })
                   )}
                 </tbody>
               </table>
@@ -218,7 +273,7 @@ export default function CryptoRankingBoard() {
         </Card>
 
         <div className="mt-6 text-center text-muted-foreground text-sm">
-          <p>데이터는 60초마다 업데이트됩니다 • Powered by CoinGecko</p>
+          <p>마지막 업데이트: {formattedLastUpdatedTime} | 다음 업데이트: {countdownSeconds}초 후</p>
         </div>
       </div>
     </div>
