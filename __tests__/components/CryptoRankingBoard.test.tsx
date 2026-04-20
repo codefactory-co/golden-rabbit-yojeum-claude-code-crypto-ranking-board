@@ -1,5 +1,5 @@
 import React from "react"
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import CryptoRankingBoard from "@/crypto-ranking-board"
 
 jest.mock("next/image", () => ({
@@ -24,115 +24,152 @@ describe("CryptoRankingBoard", () => {
     expect(screen.getByText("거래량 (24시간)")).toBeInTheDocument()
   })
 
-  it("renders all 8 mock coins", () => {
+  it("renders all 20 mock coins after loading", async () => {
     render(<CryptoRankingBoard />)
-    // Each coin appears as a table row — verify coin names
-    expect(screen.getByText("비트코인")).toBeInTheDocument()
-    expect(screen.getByText("이더리움")).toBeInTheDocument()
-    expect(screen.getByText("테더")).toBeInTheDocument()
-    expect(screen.getByText("바이낸스 코인")).toBeInTheDocument()
-    expect(screen.getByText("솔라나")).toBeInTheDocument()
-    expect(screen.getByText("리플")).toBeInTheDocument()
-    expect(screen.getByText("USD 코인")).toBeInTheDocument()
-    expect(screen.getByText("카르다노")).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText("비트코인")).toBeInTheDocument()
+      expect(screen.getByText("이더리움")).toBeInTheDocument()
+      expect(screen.getByText("테더")).toBeInTheDocument()
+      expect(screen.getByText("바이낸스 코인")).toBeInTheDocument()
+      expect(screen.getByText("솔라나")).toBeInTheDocument()
+      expect(screen.getByText("리플")).toBeInTheDocument()
+      expect(screen.getByText("USD 코인")).toBeInTheDocument()
+      expect(screen.getByText("카르다노")).toBeInTheDocument()
+      expect(screen.getByText("아발란체")).toBeInTheDocument()
+      expect(screen.getByText("도지코인")).toBeInTheDocument()
+      expect(screen.getByText("스텔라")).toBeInTheDocument()
+    })
   })
 
-  it("renders all coin ticker symbols", () => {
+  it("renders all coin ticker symbols after loading", async () => {
     render(<CryptoRankingBoard />)
-    expect(screen.getByText("BTC")).toBeInTheDocument()
-    expect(screen.getByText("ETH")).toBeInTheDocument()
-    expect(screen.getByText("USDT")).toBeInTheDocument()
-    expect(screen.getByText("BNB")).toBeInTheDocument()
-    expect(screen.getByText("SOL")).toBeInTheDocument()
-    expect(screen.getByText("XRP")).toBeInTheDocument()
-    expect(screen.getByText("USDC")).toBeInTheDocument()
-    expect(screen.getByText("ADA")).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText("BTC")).toBeInTheDocument()
+      expect(screen.getByText("ETH")).toBeInTheDocument()
+      expect(screen.getByText("USDT")).toBeInTheDocument()
+      expect(screen.getByText("BNB")).toBeInTheDocument()
+      expect(screen.getByText("SOL")).toBeInTheDocument()
+      expect(screen.getByText("XRP")).toBeInTheDocument()
+      expect(screen.getByText("USDC")).toBeInTheDocument()
+      expect(screen.getByText("ADA")).toBeInTheDocument()
+      expect(screen.getByText("AVAX")).toBeInTheDocument()
+      expect(screen.getByText("DOGE")).toBeInTheDocument()
+      expect(screen.getByText("XLM")).toBeInTheDocument()
+    })
   })
 
-  it("renders coin rank numbers", () => {
+  it("renders coin rank numbers in zero-padded format after loading", async () => {
     render(<CryptoRankingBoard />)
-    expect(screen.getByText("1")).toBeInTheDocument()
-    expect(screen.getByText("2")).toBeInTheDocument()
-    expect(screen.getByText("8")).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText("01")).toBeInTheDocument()
+      expect(screen.getByText("02")).toBeInTheDocument()
+      expect(screen.getByText("08")).toBeInTheDocument()
+      expect(screen.getByText("20")).toBeInTheDocument()
+    })
   })
 
-  it("renders coin logo images with correct alt text", () => {
+  it("renders coin logo images with correct alt text after loading", async () => {
     render(<CryptoRankingBoard />)
-    const bitcoinLogoImage = screen.getByAltText("비트코인")
-    expect(bitcoinLogoImage).toBeInTheDocument()
-    const ethereumLogoImage = screen.getByAltText("이더리움")
-    expect(ethereumLogoImage).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByAltText("비트코인")).toBeInTheDocument()
+      expect(screen.getByAltText("이더리움")).toBeInTheDocument()
+    })
   })
 
-  it("renders positive price change with plus prefix", () => {
+  it("renders positive price change with plus prefix after loading", async () => {
     render(<CryptoRankingBoard />)
     // Bitcoin has change24h: 2.45 (positive)
-    expect(screen.getByText("+2.45%")).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText("+2.45%")).toBeInTheDocument()
+    })
   })
 
-  it("renders negative price change without plus prefix", () => {
+  it("renders negative price change without plus prefix after loading", async () => {
     render(<CryptoRankingBoard />)
     // Ethereum has change24h: -1.23 (negative)
-    expect(screen.getByText("-1.23%")).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText("-1.23%")).toBeInTheDocument()
+    })
   })
 
-  it("renders the data update notice footer", () => {
+  it("renders the data update notice footer with CoinGecko", () => {
     render(<CryptoRankingBoard />)
     expect(
       screen.getByText(/데이터는 60초마다 업데이트됩니다/)
     ).toBeInTheDocument()
+    expect(
+      screen.getByText(/CoinGecko/)
+    ).toBeInTheDocument()
   })
 
-  it("formats Bitcoin price correctly as large number with decimals", () => {
+  it("formats Bitcoin price correctly as large number with decimals after loading", async () => {
     render(<CryptoRankingBoard />)
     // Bitcoin price: 43250.67 → formatPrice → $43,250.67
-    expect(screen.getByText("$43,250.67")).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText("$43,250.67")).toBeInTheDocument()
+    })
   })
 
-  it("formats sub-dollar XRP price with 4 decimal places", () => {
+  it("formats sub-dollar XRP price with 4 decimal places after loading", async () => {
     render(<CryptoRankingBoard />)
     // XRP price: 0.6234 → formatPrice → $0.6234
-    expect(screen.getByText("$0.6234")).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText("$0.6234")).toBeInTheDocument()
+    })
   })
 
-  it("formats Bitcoin market cap in trillions", () => {
+  it("formats Bitcoin market cap in billions after loading", async () => {
     render(<CryptoRankingBoard />)
     // Bitcoin marketCap: 847500000000 → formatNumber → $847.50B
-    expect(screen.getByText("$847.50B")).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText("$847.50B")).toBeInTheDocument()
+    })
   })
 
-  it("formats Cardano market cap in billions", () => {
+  it("formats Cardano market cap in billions after loading", async () => {
     render(<CryptoRankingBoard />)
     // ADA marketCap: 16200000000 → formatNumber → $16.20B
-    expect(screen.getByText("$16.20B")).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText("$16.20B")).toBeInTheDocument()
+    })
   })
 
-  it("renders positive change badge with green styling", () => {
+  it("renders positive change badge with green styling after loading", async () => {
     const { container } = render(<CryptoRankingBoard />)
-    // Find badges with green class (positive change coins)
-    const greenBadges = container.querySelectorAll(".text-green-400")
-    expect(greenBadges.length).toBeGreaterThan(0)
+    await waitFor(() => {
+      const greenBadges = container.querySelectorAll(".text-green-400")
+      expect(greenBadges.length).toBeGreaterThan(0)
+    })
   })
 
-  it("renders negative change badge with red styling", () => {
+  it("renders negative change badge with red styling after loading", async () => {
     const { container } = render(<CryptoRankingBoard />)
-    // Find badges with red class (negative change coins)
-    const redBadges = container.querySelectorAll(".text-red-400")
-    expect(redBadges.length).toBeGreaterThan(0)
+    await waitFor(() => {
+      const redBadges = container.querySelectorAll(".text-red-400")
+      expect(redBadges.length).toBeGreaterThan(0)
+    })
+  })
+
+  it("renders search input for filtering coins", () => {
+    render(<CryptoRankingBoard />)
+    expect(screen.getByPlaceholderText("코인 이름 또는 심볼 검색...")).toBeInTheDocument()
   })
 })
 
 describe("formatNumber utility (via rendered output)", () => {
-  it("renders trillion-range market cap correctly", () => {
-    // Not applicable in mock data — all values are in billions
-    // Verify billion formatting via BTC market cap: $847.50B
+  it("renders billion-range market cap correctly after loading", async () => {
     render(<CryptoRankingBoard />)
-    expect(screen.getByText("$847.50B")).toBeInTheDocument()
+    // BTC marketCap: 847500000000 → $847.50B
+    await waitFor(() => {
+      expect(screen.getByText("$847.50B")).toBeInTheDocument()
+    })
   })
 
-  it("renders Cardano volume in millions", () => {
+  it("renders Cardano volume in millions after loading", async () => {
     render(<CryptoRankingBoard />)
     // ADA volume: 890000000 → $890.00M
-    expect(screen.getByText("$890.00M")).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText("$890.00M")).toBeInTheDocument()
+    })
   })
 })
