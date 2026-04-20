@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { SessionProvider } from "next-auth/react"
 import { auth } from "@/auth"
 import { UserMenu } from "@/components/auth/UserMenu"
+import { NavLink } from "@/components/layout/NavLink"
 import "./globals.css"
 
 export const metadata: Metadata = {
@@ -17,13 +18,11 @@ export default async function RootLayout({
   const session = await auth()
 
   return (
-    <html lang="ko">
+    <html lang="ko" className="dark">
       <body>
         <SessionProvider session={session}>
           <header className="border-b border-border px-6 py-3 flex items-center justify-between">
-            <span className="font-mono text-primary font-bold text-sm">
-              CRYPTO RANKING
-            </span>
+            <NavLink href="/dashboard">CRYPTO RANKING</NavLink>
             <UserMenu />
           </header>
           <main>{children}</main>
