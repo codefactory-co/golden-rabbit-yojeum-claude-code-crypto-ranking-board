@@ -1,11 +1,12 @@
 "use client"
 
+import type { ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 interface NavLinkProps {
   href: string
-  children: React.ReactNode
+  children: ReactNode
 }
 
 export function NavLink({ href, children }: NavLinkProps) {

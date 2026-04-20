@@ -33,4 +33,11 @@ describe("NavLink", () => {
     const link = screen.getByRole("link")
     expect(link.className).toContain("text-muted-foreground")
   })
+
+  it("applies active style when pathname is a sub-path of href", () => {
+    mockUsePathname.mockReturnValue("/dashboard/settings")
+    render(<NavLink href="/dashboard">CRYPTO RANKING</NavLink>)
+    const link = screen.getByRole("link")
+    expect(link.className).toContain("text-primary")
+  })
 })
