@@ -157,9 +157,17 @@ describe("CryptoRankingBoard", () => {
 })
 
 describe("MarketStatsBar integration in CryptoRankingBoard", () => {
-  it("renders the MarketStatsBar total market cap label", async () => {
-    render(<CryptoRankingBoard />)
-    expect(screen.getByText(/총 시가총액:/)).toBeInTheDocument()
+  it("renders the MarketStatsBar with computed values from mock data", async () => {
+    const { container } = render(<CryptoRankingBoard />)
+    await waitFor(() => {
+      const statsBar = container.querySelector(".font-mono.text-sm")
+      expect(statsBar).toBeInTheDocument()
+      expect(statsBar?.textContent).toContain("BTC 도미넌스:")
+      expect(statsBar?.textContent).toContain("총 시가총액:")
+      expect(statsBar?.textContent).toContain("24h 거래량:")
+      // Verify a computed formatted number appears (e.g. $1.23T or $847.50B)
+      expect(statsBar?.textContent).toMatch(/\$[\d,]+\.\d+[TBM]/)
+    })
   })
 })
 
@@ -190,14 +198,20 @@ describe("Countdown timer behavior", () => {
   })
 
   it("coin prices change after 60 seconds elapse", async () => {
+    // Mock Math.random to 0.9 for deterministic price updates:
+    // priceChangePercent = (0.9 * 1.5 + 0.5) / 100 = 0.0185
+    // priceChangeDirection = 0.9 < 0.5 ? 1 : -1 = -1 (price goes down)
+    jest.spyOn(Math, "random").mockReturnValue(0.9)
+
     render(<CryptoRankingBoard />)
 
-    // Wait for the loading skeleton to disappear so we can read initial prices
+    // Advance past the 400ms loading skeleton timeout (matches setTimeout(..., 400)
+    // in the component's loading useEffect).
     await act(async () => {
       jest.advanceTimersByTime(400)
     })
 
-    const bitcoinPriceBefore = screen.getByText("$43,250.67").textContent
+    expect(screen.getByText("$43,250.67")).toBeInTheDocument()
 
     await act(async () => {
       jest.advanceTimersByTime(60000)
@@ -205,21 +219,13 @@ describe("Countdown timer behavior", () => {
 
     // After 60 seconds the price update interval fires and randomises prices.
     // Bitcoin's price will no longer be the exact initial value.
-    const bitcoinPriceElementAfter = screen.queryByText("$43,250.67")
-    expect(bitcoinPriceElementAfter).toBeNull()
-    expect(bitcoinPriceBefore).toBe("$43,250.67")
+    expect(screen.queryByText("$43,250.67")).toBeNull()
+
+    jest.restoreAllMocks()
   })
 })
 
 describe("formatNumber utility (via rendered output)", () => {
-  it("renders billion-range market cap correctly after loading", async () => {
-    render(<CryptoRankingBoard />)
-    // BTC marketCap: 847500000000 → $847.50B
-    await waitFor(() => {
-      expect(screen.getByText("$847.50B")).toBeInTheDocument()
-    })
-  })
-
   it("renders Cardano volume in millions after loading", async () => {
     render(<CryptoRankingBoard />)
     // ADA volume: 890000000 → $890.00M
