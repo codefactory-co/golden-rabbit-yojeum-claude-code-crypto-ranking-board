@@ -4,91 +4,70 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a cryptocurrency ranking dashboard built with Next.js 15.2.4 and React 19. It displays real-time information about the top cryptocurrencies including price, market cap, volume, and 24h change.
+Cryptocurrency ranking dashboard built with Next.js 15.2.4 and React 19. Displays real-time top-20 cryptocurrency data (price, market cap, volume, 24h change) with a terminal/matrix aesthetic using CoinGecko API.
 
 ## Development Commands
 
 ```bash
-# Install dependencies (using pnpm)
-pnpm install
+pnpm install       # Install dependencies
+pnpm dev           # Start development server
+pnpm build         # Production build
+pnpm lint          # Run ESLint
 
-# Start development server
-pnpm dev
-
-# Build for production
-pnpm build
-
-# Start production server
-pnpm start
-
-# Run linting
-pnpm lint
+# Testing (Jest + Testing Library)
+pnpm test                          # Run all tests
+pnpm test -- --testPathPattern=foo # Run tests matching pattern
+pnpm test -- --coverage            # Run with coverage report
 ```
 
-## Architecture & Key Components
-
-### Core Structure
-- **Framework**: Next.js App Router (app directory structure)
-- **Main Component**: `crypto-ranking-board.tsx` - The primary component that renders the cryptocurrency ranking table
-- **Entry Point**: `app/page.tsx` - Simple wrapper that imports and renders the crypto ranking board
+## Architecture
 
 ### Data Flow
-- Currently uses mock data hardcoded in `crypto-ranking-board.tsx`
-- Planned integration with CoinAPI for real-time data (mentioned in code comments)
-- Data structure defined by `CoinData` interface:
-  ```typescript
-  interface CoinData {
-    rank: number
-    name: string
-    symbol: string
-    price: number
-    change24h: number
-    marketCap: number
-    volume: number
-    logo: string
-  }
-  ```
+- `crypto-ranking-board.tsx` is a Client Component (`"use client"`) that fetches live data via SWR from the CoinGecko `/coins/markets` endpoint every 60 seconds
+- `app/page.tsx` is a thin Server Component wrapper — no logic lives there
+- Search filtering is in-memory via `useMemo` on the SWR response
 
-### UI Architecture
-- **Component Library**: shadcn/ui (Radix UI primitives + Tailwind CSS)
-- **Styling**: Tailwind CSS with custom theme configuration
-- **Theme**: Dark mode by default with CSS variables for theming
-- **Icons**: Lucide React icons
-- **Responsive Design**: Mobile-first approach with hidden columns on smaller screens
+### Key Files
+- `crypto-ranking-board.tsx` — all display logic, data fetching, search state, and UI
+- `app/globals.css` — CSS variables for the theme (HSL-based design tokens)
+- `tailwind.config.ts` — extends Tailwind with theme tokens (`background`, `foreground`, `card`, etc.) mapped to CSS variables; `darkMode: ["class"]`
+- `components/ui/` — shadcn/ui components (Radix primitives + Tailwind). Add new ones via `pnpm dlx shadcn@latest add <component>`
 
-### Key Technical Decisions
-- **TypeScript**: Strict mode enabled
-- **Path Aliases**: `@/` prefix for imports (configured in tsconfig.json)
-- **Build Configuration**: Currently has ESLint and TypeScript errors ignored during builds (see next.config.mjs)
-- **Image Handling**: Unoptimized images enabled in Next.js config
+### CoinGecko API
+Endpoint used:
+```
+GET https://api.coingecko.com/api/v3/coins/markets
+  ?vs_currency=usd&order=market_cap_desc&per_page=20&page=1&sparkline=false
+```
+No API key required for the free tier (30 req/min). SWR refresh interval is 60s.
 
-## Important Notes
+### CoinData Interface
+```typescript
+interface CoinData {
+  rank: number       // market_cap_rank
+  name: string
+  symbol: string
+  price: number      // current_price
+  change24h: number  // price_change_percentage_24h
+  marketCap: number
+  volume: number     // total_volume
+  logo: string       // image URL from CoinGecko
+}
+```
 
-1. **No Testing Framework**: Currently no test setup. When adding tests, you'll need to configure a testing framework.
+### UI Style
+Terminal/matrix aesthetic: near-black background (`#030712`), green primary (`#4ade80`), monospace font throughout, zero-padded ranks (`01`, `02`), `▲`/`▼` for price changes.
 
-2. **Build Warnings Suppressed**: Both TypeScript and ESLint errors are ignored during builds. Consider enabling these checks:
-   ```javascript
-   // next.config.mjs
-   eslint: { ignoreDuringBuilds: false }
-   typescript: { ignoreBuildErrors: false }
-   ```
+### Testing
+Jest with `jest-environment-jsdom` and `@testing-library/react`. Config in `jest.config.mjs` — uses `@unrs/resolver` to map TypeScript path aliases (`@/`). Test files match `**/__tests__/**` or `**/*.{spec,test}.*`.
 
-3. **Mock Data**: The app currently displays static mock data for 8 cryptocurrencies. Real-time data integration is pending.
+## Coding Conventions
 
-4. **UI Components**: Extensive UI component library available in `components/ui/`. These are shadcn/ui components that can be customized.
+- **Variable naming**: Always use descriptive camelCase names for variables, parameters, and constants. Avoid abbreviations, single-letter names, or generic names like `data`, `temp`, `x`, `val`.
+  - Good: `filteredCoins`, `priceChangePercent`, `marketCapRank`
+  - Bad: `filtered`, `pct`, `rank`, `data`
+  - Note: Types and classes follow TypeScript convention (PascalCase)
 
-## Common Tasks
+## Build Notes
 
-### Adding a New Cryptocurrency
-1. Add the coin logo to `public/coin/[coinname].png`
-2. Update the `coinData` array in `crypto-ranking-board.tsx`
-
-### Modifying the Table Display
-- Table structure is in `crypto-ranking-board.tsx`
-- Responsive behavior controlled by `hidden md:table-cell` classes
-- Number formatting handled by `formatNumber` and `formatPrice` utility functions
-
-### Styling Changes
-- Global styles: `app/globals.css`
-- Theme configuration: `tailwind.config.ts`
-- Component-specific styles use Tailwind utility classes
+ESLint and TypeScript errors are suppressed during builds (`ignoreDuringBuilds: true`, `ignoreBuildErrors: true` in `next.config.mjs`). Next.js image optimization is disabled (`unoptimized: true`).
