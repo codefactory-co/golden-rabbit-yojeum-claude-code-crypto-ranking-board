@@ -1,3 +1,4 @@
+import React from "react"
 import { CoinData } from "@/lib/mock-coin-data"
 import { formatNumber } from "@/lib/format-utils"
 
@@ -5,7 +6,7 @@ interface MarketStatsBarProps {
   coinList: CoinData[]
 }
 
-export default function MarketStatsBar({ coinList }: MarketStatsBarProps) {
+function MarketStatsBar({ coinList }: MarketStatsBarProps) {
   const totalMarketCap = coinList.reduce((accumulator, coin) => accumulator + coin.marketCap, 0)
 
   const bitcoinCoin = coinList.find((coin) => coin.symbol === "BTC")
@@ -33,3 +34,5 @@ export default function MarketStatsBar({ coinList }: MarketStatsBarProps) {
     </div>
   )
 }
+
+export default React.memo(MarketStatsBar)

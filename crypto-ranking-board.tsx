@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo, useEffect, useRef } from "react"
+import React, { useState, useMemo, useEffect } from "react"
 import { TrendingUp, TrendingDown } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -51,11 +51,9 @@ export default function CryptoRankingBoard() {
   const [searchQuery, setSearchQuery] = useState("")
   const [sortField, setSortField] = useState<SortField | null>(null)
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc")
-  const [countdownSeconds, setCountdownSeconds] = useState<number>(60)
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date>(new Date())
-  const [flashRenderTick, setFlashRenderTick] = useState<number>(0)
-
-  const flashDirectionMap = useRef<Map<string, FlashDirection>>(new Map())
+  const [renderTick, setRenderTick] = useState<number>(0)
+  const [flashDirectionMap, setFlashDirectionMap] = useState<Map<string, FlashDirection>>(new Map())
 
   useEffect(() => {
     const loadingTimer = setTimeout(() => setIsLoading(false), 400)
@@ -63,18 +61,22 @@ export default function CryptoRankingBoard() {
   }, [])
 
   useEffect(() => {
+    let flashClearTimeoutId: ReturnType<typeof setTimeout> | null = null
+
     const priceUpdateInterval = setInterval(() => {
       setCoinList((previousCoinList) => {
+        const nextFlashDirectionMap = new Map<string, FlashDirection>()
+
         const updatedCoinList = previousCoinList.map((coin) => {
           const priceChangePercent = (Math.random() * 1.5 + 0.5) / 100
           const priceChangeDirection = Math.random() < 0.5 ? 1 : -1
           const updatedPrice = coin.price * (1 + priceChangeDirection * priceChangePercent)
 
           const change24hDelta = (Math.random() * 0.4 + 0.1) * (Math.random() < 0.5 ? 1 : -1)
-          const updatedChange24h = coin.change24h + change24hDelta
+          const updatedChange24h = Math.max(-50, Math.min(50, coin.change24h + change24hDelta))
 
           const flashDirection: FlashDirection = priceChangeDirection > 0 ? "up" : "down"
-          flashDirectionMap.current.set(coin.symbol, flashDirection)
+          nextFlashDirectionMap.set(coin.symbol, flashDirection)
 
           return {
             ...coin,
@@ -83,29 +85,27 @@ export default function CryptoRankingBoard() {
           }
         })
 
+        setFlashDirectionMap(nextFlashDirectionMap)
         return updatedCoinList
       })
 
       setLastUpdatedAt(new Date())
-      setCountdownSeconds(60)
-      setFlashRenderTick((previousTick) => previousTick + 1)
 
-      setTimeout(() => {
-        flashDirectionMap.current.clear()
-        setFlashRenderTick((previousTick) => previousTick + 1)
+      flashClearTimeoutId = setTimeout(() => {
+        setFlashDirectionMap(new Map())
       }, 600)
     }, 60000)
 
-    const countdownInterval = setInterval(() => {
-      setCountdownSeconds((previousSeconds) => {
-        if (previousSeconds <= 1) return 60
-        return previousSeconds - 1
-      })
+    const countdownTickInterval = setInterval(() => {
+      setRenderTick((previousTick) => previousTick + 1)
     }, 1000)
 
     return () => {
       clearInterval(priceUpdateInterval)
-      clearInterval(countdownInterval)
+      clearInterval(countdownTickInterval)
+      if (flashClearTimeoutId !== null) {
+        clearTimeout(flashClearTimeoutId)
+      }
     }
   }, [])
 
@@ -136,15 +136,17 @@ export default function CryptoRankingBoard() {
     })
   }, [filteredCoins, sortField, sortDirection])
 
+  const countdownSeconds = Math.max(0, 60 - Math.floor((Date.now() - lastUpdatedAt.getTime()) / 1000))
+
+  // renderTick is consumed here to ensure the component re-renders each second so countdownSeconds updates
+  void renderTick
+
   const formattedLastUpdatedTime = lastUpdatedAt.toLocaleTimeString("ko-KR", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12: false,
   })
-
-  // flashRenderTick is referenced here to ensure the component re-renders when flash state changes
-  void flashRenderTick
 
   return (
     <div className="min-h-screen bg-background text-foreground p-4 font-mono">
@@ -206,7 +208,7 @@ export default function CryptoRankingBoard() {
                     <SkeletonRows />
                   ) : (
                     displayedCoins.map((coin, index) => {
-                      const coinFlashDirection = flashDirectionMap.current.get(coin.symbol)
+                      const coinFlashDirection = flashDirectionMap.get(coin.symbol)
                       const priceFlashClass =
                         coinFlashDirection === "up"
                           ? "price-flash-up"
