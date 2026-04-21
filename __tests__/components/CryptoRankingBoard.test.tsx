@@ -1,5 +1,5 @@
 import React from "react"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, act } from "@testing-library/react"
 import CryptoRankingBoard from "@/crypto-ranking-board"
 
 jest.mock("next/image", () => ({
@@ -153,6 +153,61 @@ describe("CryptoRankingBoard", () => {
   it("renders search input for filtering coins", () => {
     render(<CryptoRankingBoard />)
     expect(screen.getByPlaceholderText("코인 이름 또는 심볼 검색...")).toBeInTheDocument()
+  })
+})
+
+describe("MarketStatsBar integration in CryptoRankingBoard", () => {
+  it("renders the MarketStatsBar total market cap label", async () => {
+    render(<CryptoRankingBoard />)
+    expect(screen.getByText(/총 시가총액:/)).toBeInTheDocument()
+  })
+})
+
+describe("Countdown timer behavior", () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it("countdown decrements after 1 second elapses", async () => {
+    render(<CryptoRankingBoard />)
+
+    const initialFooter = screen.getByText(/다음 업데이트:/)
+    const initialCountdownText = initialFooter.textContent ?? ""
+
+    await act(async () => {
+      jest.advanceTimersByTime(1000)
+    })
+
+    const updatedFooter = screen.getByText(/다음 업데이트:/)
+    const updatedCountdownText = updatedFooter.textContent ?? ""
+
+    // After 1 second, the countdown should have decremented (different text)
+    expect(updatedCountdownText).not.toBe(initialCountdownText)
+  })
+
+  it("coin prices change after 60 seconds elapse", async () => {
+    render(<CryptoRankingBoard />)
+
+    // Wait for the loading skeleton to disappear so we can read initial prices
+    await act(async () => {
+      jest.advanceTimersByTime(400)
+    })
+
+    const bitcoinPriceBefore = screen.getByText("$43,250.67").textContent
+
+    await act(async () => {
+      jest.advanceTimersByTime(60000)
+    })
+
+    // After 60 seconds the price update interval fires and randomises prices.
+    // Bitcoin's price will no longer be the exact initial value.
+    const bitcoinPriceElementAfter = screen.queryByText("$43,250.67")
+    expect(bitcoinPriceElementAfter).toBeNull()
+    expect(bitcoinPriceBefore).toBe("$43,250.67")
   })
 })
 
