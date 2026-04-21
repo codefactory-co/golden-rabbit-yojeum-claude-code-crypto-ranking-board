@@ -1,15 +1,19 @@
 "use client"
 
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useRef, useCallback } from "react"
 import { TrendingUp, TrendingDown } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { mockCoinData } from "@/lib/mock-coin-data"
+import { mockCoinData, CoinData } from "@/lib/mock-coin-data"
+import MarketStatsBar from "@/components/MarketStatsBar"
 
 type SortField = "price" | "change24h" | "marketCap" | "volume"
 type SortDirection = "asc" | "desc"
+type PriceFlashDirection = "up" | "down" | null
+
+const UPDATE_INTERVAL_SECONDS = 60
 
 function formatNumber(num: number): string {
   if (num >= 1e12) {
@@ -32,6 +36,26 @@ function formatPrice(price: number): string {
     return `$${price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   }
   return `$${price.toFixed(4)}`
+}
+
+function formatTime(date: Date): string {
+  return date.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })
+}
+
+function applyRandomPriceChange(coin: CoinData): { updatedCoin: CoinData; direction: PriceFlashDirection } {
+  const changePercent = (Math.random() * 1.5 + 0.5) / 100
+  const isUp = Math.random() > 0.5
+  const priceMultiplier = isUp ? 1 + changePercent : 1 - changePercent
+  const newPrice = coin.price * priceMultiplier
+  const change24hDelta = (Math.random() * 0.4 - 0.2)
+  return {
+    updatedCoin: {
+      ...coin,
+      price: newPrice,
+      change24h: coin.change24h + change24hDelta,
+    },
+    direction: isUp ? "up" : "down",
+  }
 }
 
 function SortIndicator({ field, sortField, sortDirection }: { field: SortField; sortField: SortField | null; sortDirection: SortDirection }) {
@@ -66,14 +90,76 @@ function SkeletonRows() {
 
 export default function CryptoRankingBoard() {
   const [isLoading, setIsLoading] = useState(true)
+  const [coinData, setCoinData] = useState<CoinData[]>(mockCoinData)
   const [searchQuery, setSearchQuery] = useState("")
   const [sortField, setSortField] = useState<SortField | null>(null)
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc")
+  const [priceFlash, setPriceFlash] = useState<Record<string, PriceFlashDirection>>({})
+  const [countdown, setCountdown] = useState<number>(UPDATE_INTERVAL_SECONDS)
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string>("")
+
+  const flashTimeoutsRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
+  const isMountedRef = useRef(true)
 
   useEffect(() => {
-    const loadingTimer = setTimeout(() => setIsLoading(false), 400)
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      Object.values(flashTimeoutsRef.current).forEach(clearTimeout)
+    }
+  }, [])
+
+  const triggerPriceUpdate = useCallback(() => {
+    const flashDirections: Record<string, PriceFlashDirection> = {}
+
+    setCoinData((previousCoinData) =>
+      previousCoinData.map((coin) => {
+        const { updatedCoin, direction } = applyRandomPriceChange(coin)
+        flashDirections[coin.symbol] = direction
+        return updatedCoin
+      })
+    )
+
+    if (isMountedRef.current) {
+      setPriceFlash(flashDirections)
+      setLastUpdatedAt(formatTime(new Date()))
+
+      Object.keys(flashDirections).forEach((symbol) => {
+        if (flashTimeoutsRef.current[symbol]) {
+          clearTimeout(flashTimeoutsRef.current[symbol])
+        }
+        flashTimeoutsRef.current[symbol] = setTimeout(() => {
+          if (isMountedRef.current) {
+            setPriceFlash((previous) => ({ ...previous, [symbol]: null }))
+          }
+        }, 600)
+      })
+    }
+  }, [])
+
+  useEffect(() => {
+    const loadingTimer = setTimeout(() => {
+      if (isMountedRef.current) {
+        setIsLoading(false)
+        setLastUpdatedAt(formatTime(new Date()))
+      }
+    }, 400)
     return () => clearTimeout(loadingTimer)
   }, [])
+
+  useEffect(() => {
+    const countdownInterval = setInterval(() => {
+      if (!isMountedRef.current) return
+      setCountdown((previousCountdown) => {
+        if (previousCountdown <= 1) {
+          triggerPriceUpdate()
+          return UPDATE_INTERVAL_SECONDS
+        }
+        return previousCountdown - 1
+      })
+    }, 1000)
+    return () => clearInterval(countdownInterval)
+  }, [triggerPriceUpdate])
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -85,14 +171,14 @@ export default function CryptoRankingBoard() {
   }
 
   const filteredCoins = useMemo(() => {
-    if (!searchQuery.trim()) return mockCoinData
+    if (!searchQuery.trim()) return coinData
     const lowerQuery = searchQuery.toLowerCase()
-    return mockCoinData.filter(
+    return coinData.filter(
       (coin) =>
         coin.name.toLowerCase().includes(lowerQuery) ||
         coin.symbol.toLowerCase().includes(lowerQuery)
     )
-  }, [searchQuery])
+  }, [searchQuery, coinData])
 
   const displayedCoins = useMemo(() => {
     if (!sortField) return filteredCoins
@@ -114,6 +200,7 @@ export default function CryptoRankingBoard() {
               암호화폐 순위
             </CardTitle>
           </CardHeader>
+          <MarketStatsBar coinData={coinData} />
           <div className="px-4 py-3 border-b border-border">
             <Input
               type="text"
@@ -181,7 +268,7 @@ export default function CryptoRankingBoard() {
                             </div>
                           </div>
                         </td>
-                        <td className="p-4 text-right">
+                        <td className={`p-4 text-right transition-colors ${priceFlash[coin.symbol] === "up" ? "flash-up" : priceFlash[coin.symbol] === "down" ? "flash-down" : ""}`}>
                           <span className="font-semibold text-foreground">{formatPrice(coin.price)}</span>
                         </td>
                         <td className="p-4 text-right">
@@ -217,8 +304,13 @@ export default function CryptoRankingBoard() {
           </CardContent>
         </Card>
 
-        <div className="mt-6 text-center text-muted-foreground text-sm">
-          <p>데이터는 60초마다 업데이트됩니다 • Powered by CoinGecko</p>
+        <div className="mt-6 text-center text-muted-foreground text-sm space-y-1">
+          {lastUpdatedAt && (
+            <p>마지막 업데이트: <span className="text-green-400">{lastUpdatedAt}</span></p>
+          )}
+          <p>
+            다음 업데이트까지 <span className="text-green-400">{countdown}초</span> • Powered by CoinGecko
+          </p>
         </div>
       </div>
     </div>

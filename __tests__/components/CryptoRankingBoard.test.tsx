@@ -92,13 +92,13 @@ describe("CryptoRankingBoard", () => {
     })
   })
 
-  it("renders the data update notice footer with CoinGecko", () => {
+  it("renders the countdown timer and CoinGecko attribution in footer", () => {
     render(<CryptoRankingBoard />)
     expect(
-      screen.getByText(/데이터는 60초마다 업데이트됩니다/)
+      screen.getByText(/CoinGecko/)
     ).toBeInTheDocument()
     expect(
-      screen.getByText(/CoinGecko/)
+      screen.getByText(/다음 업데이트까지/)
     ).toBeInTheDocument()
   })
 
