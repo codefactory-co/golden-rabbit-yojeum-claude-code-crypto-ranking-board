@@ -92,3 +92,21 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes flash-green {
+  0% { background-color: rgba(74, 222, 128, 0.3); }
+  100% { background-color: transparent; }
+}
+
+@keyframes flash-red {
+  0% { background-color: rgba(248, 113, 113, 0.3); }
+  100% { background-color: transparent; }
+}
+
+.flash-up {
+  animation: flash-green 0.5s ease-out;
+}
+
+.flash-down {
+  animation: flash-red 0.5s ease-out;
+}
