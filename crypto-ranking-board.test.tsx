@@ -84,4 +84,18 @@ describe('Component (crypto ranking board)', () => {
     // XRP price: 0.6234
     expect(screen.getByText('$0.6234')).toBeInTheDocument()
   })
+
+  it('renders a profile navigation link pointing to /profile', () => {
+    render(<Component />)
+    const profileLink = screen.getByRole('link', { name: /프로필/i })
+    expect(profileLink).toBeInTheDocument()
+    expect(profileLink).toHaveAttribute('href', '/profile')
+  })
+
+  it('shows the "프로필" label alongside the user icon in the profile link', () => {
+    render(<Component />)
+    const profileLink = screen.getByRole('link', { name: /프로필/i })
+    expect(profileLink.querySelector('svg')).toBeInTheDocument()
+    expect(screen.getByText('프로필')).toBeInTheDocument()
+  })
 })
