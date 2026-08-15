@@ -6,7 +6,9 @@
     "build": "next build",
     "dev": "next dev",
     "lint": "next lint",
-    "start": "next start"
+    "start": "next start",
+    "test": "jest",
+    "test:coverage": "jest --coverage"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -60,6 +62,8 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "eslint": "^8.57.0",
+    "eslint-config-next": "15.2.4",
     "@jest/globals": "^30.0.3",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
@@ -71,7 +75,13 @@
     "jest-environment-jsdom": "^30.0.2",
     "postcss": "^8.5",
     "tailwindcss": "^3.4.17",
+    "ts-jest": "29.4.12",
     "typescript": "^5"
   },
-  "packageManager": "pnpm@9.1.1+sha1.09ada6cd05003e0ced25fb716f9fda4063ec2e3b"
+  "packageManager": "pnpm@9.1.1+sha1.09ada6cd05003e0ced25fb716f9fda4063ec2e3b",
+  "pnpm": {
+    "overrides": {
+      "signal-exit": "^4.1.0"
+    }
+  }
 }
